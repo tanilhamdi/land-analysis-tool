@@ -43,6 +43,3 @@ pip install pyinstaller
 pyinstaller --onefile --windowed gui.py
 ```
 
-## License
-
-MIT License
