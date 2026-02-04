@@ -28,7 +28,7 @@ jobs:
         pyinstaller --onefile --windowed --name GeoScope gui.py
     
     - name: Upload artifact
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: GeoScope-Windows
         path: dist/GeoScope.exe
