@@ -1,0 +1,70 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        pip install pyinstaller pandas openpyxl
+    
+    - name: Build EXE
+      run: |
+        pyinstaller --onefile --windowed --name GeoScope gui.py
+    
+    - name: Upload artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: arsa-analiz-windows
+        path: dist/GeoScope.exe
+    
+    - name: Create Release
+      uses: actions/create-release@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        tag_name: v1.0.0
+        release_name: GeoScope v1.0.0
+        body: |
+          ## GeoScope v1.0.0
+          
+          📊 Turkish Land Analysis Tool
+          
+          ### Features:
+          - Excel file analysis
+          - District counting
+          - Land classification
+          - Status distribution
+          - Area calculations
+          - And more...
+          
+          **Download:** `GeoScope.exe` below 👇
+          
+          **No installation required - just run the executable!**
+        draft: false
+        prerelease: false
+    
+    - name: Upload Release Asset
+      uses: actions/upload-release-asset@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        upload_url: ${{ steps.create_release.outputs.upload_url }}
+        asset_path: ./dist/GeoScope.exe
+        asset_name: GeoScope.exe
+        asset_content_type: application/octet-stream
