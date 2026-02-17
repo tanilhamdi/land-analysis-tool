@@ -7,27 +7,26 @@ from backend import menu, ilce, tad_p, araziVasfi, redkabul, who, m2Olcer, buyuk
 class ArsaAnalizGUI:
     def __init__(self, root):
         self.root = root
-        self.root.title("Arsa Analiz Programı")
+        self.root.title("Tarimsal Yapi Analiz Programı")
         self.root.geometry("800x600")
         self.root.configure(bg="#f0f0f0")
         
         self.rf = None
+        self.excel_path = None
         self.secili_yil = 0
         
         self.setup_gui()
         
     def setup_gui(self):
-        # Başlık
         baslik = tk.Label(
-            self.root, 
-            text="ARSA ANALİZ PROGRAMI", 
+            self.root,
+            text="TARIMSAL YAPI ANALİZ PROGRAMI",
             font=("Arial", 20, "bold"),
             bg="#f0f0f0",
             fg="#2c3e50"
         )
         baslik.pack(pady=20)
         
-        # Dosya Yükleme Butonu
         self.dosya_button = tk.Button(
             self.root,
             text="📁 EXCEL DOSYASI SEÇ",
@@ -40,7 +39,6 @@ class ArsaAnalizGUI:
         )
         self.dosya_button.pack(pady=10)
         
-        # Dosya Bilgisi
         self.dosya_label = tk.Label(
             self.root,
             text="Henüz dosya seçilmedi",
@@ -50,7 +48,6 @@ class ArsaAnalizGUI:
         )
         self.dosya_label.pack(pady=5)
         
-        # Yıl Seçimi
         yil_frame = tk.Frame(self.root, bg="#f0f0f0")
         yil_frame.pack(pady=15)
         
@@ -70,7 +67,6 @@ class ArsaAnalizGUI:
         self.yil_combobox.pack(side=tk.LEFT, padx=5)
         self.yil_combobox.bind("<<ComboboxSelected>>", self.yil_secildi)
         
-        # "Tüm Yıllar" seçeneği
         tk.Button(
             yil_frame,
             text="Tüm Yıllar",
@@ -80,18 +76,16 @@ class ArsaAnalizGUI:
             command=self.tum_yillar
         ).pack(side=tk.LEFT, padx=5)
         
-        # Butonlar Frame
         buton_frame = tk.Frame(self.root, bg="#f0f0f0")
         buton_frame.pack(pady=20)
         
-        # Analiz Butonları
         butonlar = [
             ("📍 İLÇE SAYISI", "ilce", "#27ae60"),
             ("🔢 TAD PORTAL NO", "tadportal", "#e74c3c"),
             ("🏞️ ARAZİ VASFI", "arazi vasfi", "#f39c12"),
             ("✅ DURUM DAĞILIMI", "durum", "#9b59b6"),
             ("👥 KİMDE GÖRÜNÜYOR", "kim", "#1abc9c"),
-            ("📏 METREKARE HESAPLA", "m2", "#34495e"),
+            ("📏 BASVURU METREKARELERI", "m2", "#34495e"),
             ("📐 BÜYÜKOVA SAYISI", "buyukova", "#d35400")
         ]
         
@@ -108,7 +102,17 @@ class ArsaAnalizGUI:
             )
             btn.grid(row=i//3, column=i%3, padx=10, pady=8)
         
-        # Sonuç Alanı
+        tk.Button(
+            buton_frame,
+            text="➕ YENİ KAYIT EKLE",
+            font=("Arial", 12, "bold"),
+            bg="#2ecc71",
+            fg="white",
+            height=2,
+            width=18,
+            command=self.yeni_kayit_ekle
+        ).grid(row=len(butonlar)//3 + 1, column=0, columnspan=3, pady=15)
+        
         sonuc_frame = tk.Frame(self.root, bg="#ecf0f1", relief=tk.RIDGE, borderwidth=2)
         sonuc_frame.pack(fill=tk.BOTH, expand=True, padx=20, pady=10)
         
@@ -138,6 +142,7 @@ class ArsaAnalizGUI:
             result = load_file(file_path)
             if result["status"] == "ok":
                 self.rf = result["rf"]
+                self.excel_path = file_path
                 self.dosya_label.config(text=f"✅ Dosya yüklendi: {file_path.split('/')[-1]}")
                 self.yil_doldur()
                 messagebox.showinfo("Başarılı", "Dosya başarıyla yüklendi!")
@@ -149,7 +154,7 @@ class ArsaAnalizGUI:
             yillar = sorted(self.rf["YIL"].unique().tolist())
             self.yil_combobox['values'] = yillar
             if yillar:
-                self.yil_combobox.set(yillar[-1])  # Son yılı seç
+                self.yil_combobox.set(yillar[-1])
                 self.secili_yil = yillar[-1]
     
     def yil_secildi(self, event):
@@ -182,7 +187,7 @@ class ArsaAnalizGUI:
                 if result["type"] == "data":
                     self.sonuc_text.insert(tk.END, f"🔢 Toplam TAD Portal Sayısı: {len(result['value'])}\n")
                     self.sonuc_text.insert(tk.END, "Portal Numaraları:\n")
-                    for i, no in enumerate(result['value'][:20], 1):  # İlk 20 taneyi göster
+                    for i, no in enumerate(result['value'][:20], 1):
                         self.sonuc_text.insert(tk.END, f"{i:2d}. {no}\n")
                     if len(result['value']) > 20:
                         self.sonuc_text.insert(tk.END, f"... ve {len(result['value'])-20} tane daha\n")
@@ -207,26 +212,23 @@ class ArsaAnalizGUI:
                 result = who(self.rf, self.secili_yil)
                 self.sonuc_text.insert(tk.END, f"👥 Genel Toplam: {result['genel_toplam']}\n\n")
                 self.sonuc_text.insert(tk.END, "Kimde Görünüyor Dağılımı:\n")
-                
-                # DataFrame'i ayrı bir pencerede tablo olarak göster
                 df = result['value']
                 self.tablo_penceresi_goster(df, "Kimde Görünüyor Dağılımı")
                     
             elif komut == "m2":
-                # Metrekare için sütun seçimi penceresi
                 self.m2_penceresi()
                 return
                 
             elif komut == "buyukova":
                 result = buyukova(self.rf, self.secili_yil)
-                self.sonuc_text.insert(tk.END, f"📐 Toplam BÜYÜKOVA Sayısı: {result['value']}\n")
+                self.sonuc_text.insert(tk.END, f"📐 Toplam BÜYÜKOVA Sayısı: {result['toplam']}\n")
                 
         except Exception as e:
             self.sonuc_text.insert(tk.END, f"❌ Hata: {str(e)}\n")
     
     def m2_penceresi(self):
         pencere = tk.Toplevel(self.root)
-        pencere.title("Metrekare Hesapla")
+        pencere.title("Başvuru Metrekareleri")
         pencere.geometry("400x300")
         pencere.configure(bg="#f0f0f0")
         
@@ -243,7 +245,7 @@ class ArsaAnalizGUI:
             font=("Arial", 10),
             height=10
         )
-        sutun_listbox.pack(pady=10, padx=20, fill=tk.BOTH, expand=True)
+        sutun_listbox.pack(pady=10, padx=30, fill=tk.BOTH, expand=True)
         
         for sutun in sutun_listesi:
             sutun_listbox.insert(tk.END, sutun)
@@ -262,7 +264,7 @@ class ArsaAnalizGUI:
                     self.sonuc_text.insert(tk.END, f"📏 {yil_text} için Metrekare Analizi\n")
                     self.sonuc_text.insert(tk.END, "="*50 + "\n\n")
                     self.sonuc_text.insert(tk.END, f"📐 Sütun: {sutun_adi}\n")
-                    self.sonuc_text.insert(tk.END, f"📊 Toplam Metrekare: {result['value']:,.2f} m²\n")
+                    self.sonuc_text.insert(tk.END, f"📊 Başvuru Metrekareleri: {result['value']:,.2f} m²\n")
                     
                 pencere.destroy()
         
@@ -276,13 +278,11 @@ class ArsaAnalizGUI:
         ).pack(pady=10)
     
     def tablo_penceresi_goster(self, df, baslik):
-        """DataFrame'i ayrı pencerede tablo olarak göster"""
         pencere = tk.Toplevel(self.root)
         pencere.title(baslik)
         pencere.geometry("800x500")
         pencere.configure(bg="#f0f0f0")
         
-        # Başlık
         tk.Label(
             pencere,
             text=baslik,
@@ -291,34 +291,28 @@ class ArsaAnalizGUI:
             fg="#2c3e50"
         ).pack(pady=10)
         
-        # Treeview tablosu oluştur
         frame = tk.Frame(pencere, bg="#f0f0f0")
         frame.pack(fill=tk.BOTH, expand=True, padx=20, pady=10)
         
-        # Scrollbar ekle
         scrollbar_y = ttk.Scrollbar(frame)
         scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
         
         scrollbar_x = ttk.Scrollbar(frame, orient=tk.HORIZONTAL)
         scrollbar_x.pack(side=tk.BOTTOM, fill=tk.X)
         
-        # Treeview oluştur
         tree = ttk.Treeview(
             frame,
             yscrollcommand=scrollbar_y.set,
             xscrollcommand=scrollbar_x.set,
-            show="headings"  # Sadece başlıkları göster, boş sütun olmasın
+            show="headings"
         )
         
-        # Scrollbar'ları bağla
         scrollbar_y.config(command=tree.yview)
         scrollbar_x.config(command=tree.xview)
         
-        # Sütunları ayarla - ilk sütun kişi ismi olacak
         sutunlar = ['KİŞİ'] + list(df.columns)
         tree['columns'] = sutunlar
         
-        # Tüm sütunları ayarla
         tree.column('KİŞİ', width=150, minwidth=100)
         tree.heading('KİŞİ', text='KİŞİ')
         
@@ -326,14 +320,12 @@ class ArsaAnalizGUI:
             tree.column(col, width=100, minwidth=50)
             tree.heading(col, text=col)
         
-        # Verileri ekle
         for idx, row in df.iterrows():
             values = [str(idx)] + [row[col] for col in df.columns]
             tree.insert('', tk.END, values=values)
         
         tree.pack(fill=tk.BOTH, expand=True)
         
-        # Kapat butonu
         tk.Button(
             pencere,
             text="KAPAT",
@@ -342,6 +334,114 @@ class ArsaAnalizGUI:
             fg="white",
             command=pencere.destroy
         ).pack(pady=10)
+    
+    def yeni_kayit_ekle(self):
+        if self.rf is None:
+            messagebox.showwarning("Uyarı", "Önce bir Excel dosyası yükleyin!")
+            return
+        
+        pencere = tk.Toplevel(self.root)
+        pencere.title("Yeni Kayıt Ekle")
+        pencere.geometry("600x700")
+        pencere.configure(bg="#f0f0f0")
+        
+        tk.Label(
+            pencere,
+            text="Yeni kayıt bilgilerini girin",
+            font=("Arial", 14, "bold"),
+            bg="#f0f0f0",
+            fg="#2c3e50"
+        ).pack(pady=15)
+        
+        canvas = tk.Canvas(pencere, bg="#f0f0f0")
+        scrollbar = ttk.Scrollbar(pencere, orient="vertical", command=canvas.yview)
+        scrollable_frame = tk.Frame(canvas, bg="#f0f0f0")
+        
+        scrollable_frame.bind(
+            "<Configure>",
+            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
+        )
+        
+        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+        
+        canvas.pack(side="left", fill="both", expand=True, padx=20, pady=10)
+        scrollbar.pack(side="right", fill="y")
+        
+        self.entry_widgets = {}
+        for col in self.rf.columns:
+            frame = tk.Frame(scrollable_frame, bg="#f0f0f0")
+            frame.pack(fill="x", pady=6)
+            
+            tk.Label(
+                frame,
+                text=f"{col}:",
+                font=("Arial", 11),
+                bg="#f0f0f0",
+                width=50,
+                anchor="e"
+            ).pack(side="left", padx=10)
+            
+            entry = tk.Entry(frame, font=("Arial", 11), width=40)
+            entry.pack(side="left", padx=10, fill="x", expand=True)
+            
+            self.entry_widgets[col] = entry
+        
+        def kaydet():
+            yeni_veri = {}
+            for col, entry in self.entry_widgets.items():
+                deger = entry.get().strip()
+                yeni_veri[col] = deger if deger else pd.NA
+
+            # Convert known numeric columns to correct type
+            numeric_columns = ["YIL"]  # add others if needed, e.g. "ALAN_m2", "PARSEL_ALANI", etc.
+            for col in numeric_columns:
+                if col in yeni_veri and pd.notna(yeni_veri[col]):
+                    try:
+                        yeni_veri[col] = int(yeni_veri[col])   # or float() if decimals possible
+                    except (ValueError, TypeError):
+                        messagebox.showerror("Geçersiz Veri", f"'{col}' alanı sayısal olmalıdır (ör: 2025).")
+                        return
+
+            try:
+                yeni_satir = pd.DataFrame([yeni_veri], columns=self.rf.columns)
+
+                # Optional: force YIL column to be integer in the whole dataframe
+                if "YIL" in self.rf.columns:
+                    self.rf["YIL"] = pd.to_numeric(self.rf["YIL"], errors="coerce").astype("Int64")
+
+                self.rf = pd.concat([self.rf, yeni_satir], ignore_index=True)
+
+                save_path = self.excel_path
+                if not save_path:
+                    save_path = filedialog.asksaveasfilename(
+                        defaultextension=".xlsx",
+                        filetypes=[("Excel dosyaları", "*.xlsx")],
+                        title="Dosyayı kaydet"
+                    )
+
+                if save_path:
+                    self.rf.to_excel(save_path, index=False)
+                    self.excel_path = save_path
+                    self.dosya_label.config(text=f"✅ Dosya: {save_path.split('/')[-1]} (güncellendi)")
+                    messagebox.showinfo("Başarılı", "Yeni kayıt eklendi ve dosya kaydedildi.")
+                    self.yil_doldur()
+                    pencere.destroy()
+                else:
+                    messagebox.showinfo("İptal", "Kayıt eklendi ancak dosya kaydedilmedi.")
+
+            except Exception as e:
+                messagebox.showerror("Hata", f"Kayıt eklenemedi:\n{str(e)}")
+        
+        tk.Button(
+            pencere,
+            text="KAYDET",
+            font=("Arial", 12, "bold"),
+            bg="#27ae60",
+            fg="white",
+            width=20,
+            command=kaydet
+        ).pack(pady=20)
 
 
 def main():
